@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tip Calculator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh; margin: 0;
+      display: flex; justify-content: center; align-items: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 1.5rem;
+    }
+    .card {
+      background: #fff;
+      padding: 2rem;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      max-width: 400px; width: 100%;
+      border-top: 4px solid #667eea;
+    }
+    h1 {
+      margin: 0 0 1.5rem;
+      font-size: 1.6rem;
+      color: #1a1a2e;
+      font-weight: 700;
+    }
+    label { display: block; margin-bottom: 0.35rem; font-weight: 600; color: #374151; font-size: 0.95rem; }
+    .input-wrap { position: relative; margin-bottom: 1.25rem; }
+    .input-wrap .currency { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: #6b7280; font-weight: 600; pointer-events: none; }
+    input[type="number"]:not(.tip-num) { padding-left: 2rem; }
+    input[type="number"], input[type="range"], button {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.2); }
+    /* Custom range slider: purple track and thumb */
+    input[type="range"] {
+      padding: 0;
+      height: 10px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #e5e7eb;
+      border: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: #667eea;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(102,126,234,0.4);
+    }
+    .tip-num { width: 80px; display: inline-block; margin-left: 0.5rem; text-align: center; }
+    .presets {
+      margin-bottom: 1rem;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .presets button {
+      width: auto;
+      padding: 0.5rem 1rem;
+      margin: 0;
+      background: #f3f4f6;
+      color: #374151;
+      font-weight: 600;
+      border: 2px solid transparent;
+    }
+    .presets button:hover { background: #e5e7eb; border-color: #d1d5db; }
+    .presets button.active { background: #667eea; color: #fff; border-color: #667eea; }
+    #calc {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      margin-top: 0.5rem;
+      padding: 0.85rem;
+    }
+    #calc:hover { opacity: 0.95; transform: translateY(-1px); }
+    #calc:active { transform: translateY(0); }
+    #calc:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .result {
+      margin-top: 1.5rem;
+      padding: 1.25rem;
+      background: linear-gradient(135deg, #f0f4ff 0%, #f8fafc 100%);
+      border-radius: 12px;
+      border: 1px solid #e0e7ff;
+      font-size: 1rem;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    .result strong { color: #374151; }
+    .result div { margin: 0.5rem 0; }
+    .result .total-line { font-size: 1.2rem; font-weight: 700; color: #667eea; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 2px dashed #c7d2fe; }
+    .tip-label { display: flex; align-items: center; margin-bottom: 0.5rem; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+    .error-msg { color: #b91c1c; font-size: 0.9rem; margin-top: 0.5rem; margin-bottom: 0; display: none; }
+    .error-msg.visible { display: block; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Tip Calculator</h1>
+    <label for="bill">Bill amount</label>
+    <div class="input-wrap">
+      <span class="currency" aria-hidden="true">₹</span>
+      <input type="number" id="bill" placeholder="e.g. 500" min="0" step="0.01" inputmode="decimal" aria-describedby="bill-hint">
+    </div>
+    <p id="bill-hint" class="sr-only">Enter the bill total in rupees</p>
+
+    <div class="tip-label">
+      <label for="tip" style="margin-bottom:0;">Tip</label>
+      <input type="number" id="tipNum" class="tip-num" value="15" min="0" max="50" aria-label="Tip percentage"> <span aria-hidden="true">%</span>
+    </div>
+    <input type="range" id="tip" min="0" max="50" value="15" step="0.01" aria-label="Tip percentage slider" style="margin-bottom: 0.5rem;">
+    <div class="presets" role="group" aria-label="Quick tip percentage">
+      <button type="button" data-tip="10">10%</button>
+      <button type="button" data-tip="15" class="active">15%</button>
+      <button type="button" data-tip="20">20%</button>
+      <button type="button" data-tip="25">25%</button>
+    </div>
+
+    <button type="button" id="calc">Calculate</button>
+    <p class="error-msg" id="errorMsg" role="alert" aria-live="assertive"></p>
+
+    <div class="result" id="result" role="status" aria-live="polite" style="display: none;">
+      <div><strong>Tip amount:</strong> <span id="tipAmt">₹0.00</span></div>
+      <div class="total-line"><strong>Total:</strong> <span id="total">₹0.00</span></div>
+    </div>
+  </div>
+
+  <script>
+    var billInput = document.getElementById('bill');
+    var tipSlider = document.getElementById('tip');
+    var tipNumInput = document.getElementById('tipNum');
+    var calcBtn = document.getElementById('calc');
+    var resultDiv = document.getElementById('result');
+    var tipAmtSpan = document.getElementById('tipAmt');
+    var totalSpan = document.getElementById('total');
+    var errorMsgEl = document.getElementById('errorMsg');
+
+    /**
+     * Parse a decimal number from user input so both "123.45" and "123,45" work.
+     * parseFloat("123,45") returns 123 (stops at comma), giving wrong results.
+     * We normalize: treat comma as decimal separator when followed by 1-3 digits at end,
+     * then remove any remaining commas (e.g. thousands), then parseFloat.
+     */
+    function parseDecimal(str) {
+      if (str === null || str === undefined) return NaN;
+      var s = String(str).trim();
+      if (s === '') return NaN;
+      s = s.replace(/,(\d{1,3})$/, '.$1');
+      s = s.replace(/,/g, '');
+      return parseFloat(s);
+    }
+
+    function clampTip(v) { var n = parseDecimal(v); return Math.min(50, Math.max(0, isNaN(n) ? 0 : n)); }
+    function syncSliderToNum() { tipNumInput.value = tipSlider.value; updatePresetActive(); }
+    function syncNumToSlider() {
+      var v = clampTip(tipNumInput.value);
+      tipNumInput.value = v;
+      tipSlider.value = v;
+      updatePresetActive();
+    }
+    function updatePresetActive() {
+      var val = Number(tipSlider.value);
+      document.querySelectorAll('.presets button').forEach(function (btn) {
+        btn.classList.toggle('active', Number(btn.dataset.tip) === val);
+      });
+    }
+
+    tipSlider.addEventListener('input', syncSliderToNum);
+    tipNumInput.addEventListener('input', syncNumToSlider);
+
+    document.querySelectorAll('.presets button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pct = Number(btn.dataset.tip);
+        tipSlider.value = pct;
+        tipNumInput.value = pct;
+        updatePresetActive();
+        doCalculate();
+      });
+    });
+
+    function showError(msg) {
+      errorMsgEl.textContent = msg;
+      errorMsgEl.classList.add('visible');
+    }
+    function hideError() {
+      errorMsgEl.textContent = '';
+      errorMsgEl.classList.remove('visible');
+    }
+
+    function doCalculate() {
+      hideError();
+      var bill = parseDecimal(billInput.value);
+      var tipPct = parseDecimal(tipNumInput.value);
+      var billEmpty = billInput.value.trim() === '';
+      var tipEmpty = tipNumInput.value.trim() === '';
+      if (billEmpty || isNaN(bill)) {
+        showError('Please enter a valid bill amount.');
+        return;
+      }
+      if (bill < 0) {
+        showError('Bill amount cannot be negative.');
+        return;
+      }
+      if (tipEmpty || isNaN(tipPct)) {
+        showError('Please enter a valid tip percentage.');
+        return;
+      }
+      if (tipPct < 0) {
+        showError('Tip percentage cannot be negative.');
+        return;
+      }
+      var tipAmount = (bill * tipPct) / 100;
+      var total = bill + tipAmount;
+      tipAmtSpan.textContent = '₹' + tipAmount.toFixed(2);
+      totalSpan.textContent = '₹' + total.toFixed(2);
+      resultDiv.style.display = 'block';
+      resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    calcBtn.addEventListener('click', doCalculate);
+    billInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doCalculate(); } });
+    tipNumInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doCalculate(); } });
+
+    function updateButtonState() {
+      var bill = parseDecimal(billInput.value);
+      calcBtn.disabled = !(!isNaN(bill) && bill > 0);
+    }
+    billInput.addEventListener('input', function () { updateButtonState(); hideError(); });
+    tipNumInput.addEventListener('input', hideError);
+    tipSlider.addEventListener('input', hideError);
+    updateButtonState();
+  </script>
+</body>
+</html>
